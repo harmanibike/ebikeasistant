@@ -1,6 +1,10 @@
 package com.ebikeassistant.app
 
 import android.os.Bundle
+import android.Manifest
+import android.bluetooth.BluetoothDevice
+import android.content.pm.PackageManager
+import android.os.Build
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -26,6 +30,8 @@ class MainActivity : AppCompatActivity() {
     private val muted = 0xFF718078.toInt()
     private val pageColor = 0xFFF5F7F6.toInt()
     private var isDashboardVisible = true
+    private var sensorBleManager: SensorBleManager? = null
+    private var sensorScanPending = false
 
     private val modules = listOf(
         Triple("Diagnosis Kerusakan", "Telusuri gejala dan kemungkinan penyebab masalah.", "01"),
@@ -720,14 +726,14 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(18))
         }
         content.addView(label("Pemantauan sensor kendaraan", 20f, dark, true))
-        content.addView(label("Aplikasi disiapkan untuk menerima data dari modul ESP32 melalui Bluetooth Low Energy (BLE). Sensor fisik belum diperlukan untuk mencoba tampilan ini.", 14f, muted).apply {
+        content.addView(label("Hubungkan aplikasi ke modul ESP32 melalui Bluetooth Low Energy (BLE). Pembacaan nyata hanya muncul setelah perangkat yang sesuai terhubung.", 14f, muted).apply {
             setPadding(0, dp(6), 0, dp(14))
         })
         val status = label("Status: belum terhubung ke perangkat sensor", 14f, muted, true).apply {
             setPadding(dp(12))
             setBackgroundColor(0xFFFFFFFF.toInt())
         }
-        content.addView(status, marginParams(bottom = 12))
+        content.addView(status, marginParams(bottom = 10))
         val mode = label("MODE: MENUNGGU PERANGKAT", 12f, green, true).apply {
             setPadding(0, dp(4), 0, dp(10))
         }
@@ -737,22 +743,126 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(14))
             setBackgroundColor(0xFFFFFFFF.toInt())
         }
-        fun reading(title: String, value: String) {
+        val readingViews = linkedMapOf<String, TextView>()
+        fun addReading(key: String, title: String, unit: String) {
             readings.addView(label(title, 12f, muted))
-            readings.addView(label(value, 19f, dark, true).apply { setPadding(0, dp(2), 0, dp(12)) })
+            val value = label(if (unit.isBlank()) "—" else "— $unit", 19f, dark, true).apply { setPadding(0, dp(2), 0, dp(12)) }
+            readingViews[key] = value
+            readings.addView(value)
         }
-        fun resetReadings() {
-            readings.removeAllViews()
-            reading("Tegangan baterai", "— V")
-            reading("Arus", "— A")
-            reading("Suhu sensor", "— °C")
-            reading("Kecepatan motor", "— RPM")
-            reading("Sinyal Hall", "—")
-        }
-        resetReadings()
-        content.addView(readings, marginParams(bottom = 14))
+        addReading("voltage", "Tegangan baterai", "V")
+        addReading("current", "Arus", "A")
+        addReading("temperature", "Suhu sensor", "°C")
+        addReading("rpm", "Kecepatan motor", "RPM")
+        addReading("hall", "Sinyal Hall", "")
+        content.addView(readings, marginParams(bottom = 12))
+
+        val devices = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = mutableSetOf<String>() }
+        content.addView(label("PERANGKAT DITEMUKAN", 12f, green, true).apply { setPadding(0, dp(8), 0, dp(6)) })
+        content.addView(devices, marginParams(bottom = 10))
+
+        val manager = SensorBleManager(this, object : SensorBleManager.Listener {
+            override fun onStatus(message: String) {
+                runOnUiThread {
+                    status.text = "Status: $message"
+                    if (message.contains("Menunggu data") || message.contains("Terhubung")) {
+                        mode.text = "MODE: BLUETOOTH LANGSUNG"
+                        mode.setTextColor(green)
+                    }
+                    if (message.contains("terputus")) {
+                        mode.text = "MODE: MENUNGGU PERANGKAT"
+                        mode.setTextColor(muted)
+                    }
+                }
+            }
+
+            override fun onDeviceFound(device: BluetoothDevice, displayName: String) {
+                runOnUiThread {
+                    val address = try { device.address } catch (_: SecurityException) { return@runOnUiThread }
+                    @Suppress("UNCHECKED_CAST")
+                    val known = devices.tag as MutableSet<String>
+                    if (known.add(address)) {
+                        devices.addView(Button(this@MainActivity).apply {
+                            text = "$displayName • $address"
+                            isAllCaps = false
+                            setOnClickListener {
+                                if (hasSensorBlePermissions()) manager.connect(device)
+                                else requestSensorBlePermissions()
+                            }
+                        }, marginParams(bottom = 6))
+                    }
+                }
+            }
+
+            override fun onPayload(payload: String) {
+                runOnUiThread {
+                    try {
+                        val json = JSONObject(payload)
+                        fun number(key: String, unit: String): String {
+                            if (!json.has(key) || json.isNull(key)) return if (unit.isBlank()) "—" else "— $unit"
+                            val value = json.optDouble(key, Double.NaN)
+                            if (!value.isFinite()) return if (unit.isBlank()) "—" else "— $unit"
+                            return String.format(Locale.getDefault(), "%.2f", value) + if (unit.isBlank()) "" else " $unit"
+                        }
+                        readingViews["voltage"]?.text = number("voltage", "V")
+                        readingViews["current"]?.text = number("current", "A")
+                        readingViews["temperature"]?.text = number("temperature", "°C")
+                        readingViews["rpm"]?.text = number("rpm", "RPM")
+                        readingViews["hall"]?.text = if (json.has("hall")) json.optString("hall") else "—"
+                        status.text = "Status: data sensor diterima"
+                        mode.text = "MODE: BLUETOOTH LANGSUNG"
+                        mode.setTextColor(green)
+                    } catch (_: Exception) {
+                        status.text = "Status: data diterima tetapi format JSON tidak valid"
+                    }
+                }
+            }
+
+            override fun onError(message: String) {
+                runOnUiThread {
+                    status.text = "Status: $message"
+                    mode.text = "MODE: PERLU PEMERIKSAAN"
+                    mode.setTextColor(0xFF9A5B00.toInt())
+                }
+            }
+        })
+        sensorBleManager?.close()
+        sensorBleManager = manager
+
+        content.addView(Button(this).apply {
+            text = "Cari Perangkat ESP32"
+            isAllCaps = false
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(green)
+            setOnClickListener {
+                devices.removeAllViews()
+                devices.tag = mutableSetOf<String>()
+                if (hasSensorBlePermissions()) manager.startScan()
+                else {
+                    sensorScanPending = true
+                    requestSensorBlePermissions()
+                }
+            }
+        }, marginParams(bottom = 8))
+        content.addView(Button(this).apply {
+            text = "Hentikan Pemindaian"
+            isAllCaps = false
+            setOnClickListener { manager.stopScan(); status.text = "Status: pemindaian dihentikan" }
+        }, marginParams(bottom = 8))
+        content.addView(Button(this).apply {
+            text = "Putuskan Koneksi"
+            isAllCaps = false
+            setOnClickListener {
+                manager.disconnect()
+                status.text = "Status: koneksi diputus"
+                mode.text = "MODE: MENUNGGU PERANGKAT"
+                mode.setTextColor(muted)
+                readingViews.values.forEach { it.text = "—" }
+            }
+        }, marginParams(bottom = 12))
+
         var simulated = false
-        val simulationButton = Button(this).apply {
+        content.addView(Button(this).apply {
             text = "Coba Mode Simulasi"
             isAllCaps = false
             setTextColor(0xFFFFFFFF.toInt())
@@ -760,32 +870,68 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener {
                 simulated = !simulated
                 if (simulated) {
-                    readings.removeAllViews()
-                    reading("Tegangan baterai", "48,6 V")
-                    reading("Arus", "3,2 A")
-                    reading("Suhu sensor", "32 °C")
-                    reading("Kecepatan motor", "185 RPM")
-                    reading("Sinyal Hall", "Terdeteksi (simulasi)")
+                    manager.stopScan()
+                    manager.disconnect()
+                    readingViews["voltage"]?.text = "48,60 V"
+                    readingViews["current"]?.text = "3,20 A"
+                    readingViews["temperature"]?.text = "32,00 °C"
+                    readingViews["rpm"]?.text = "185,00 RPM"
+                    readingViews["hall"]?.text = "Terdeteksi (simulasi)"
                     status.text = "Status: contoh data — bukan pembacaan sensor"
                     mode.text = "MODE: SIMULASI"
                     mode.setTextColor(0xFF9A5B00.toInt())
                     text = "Hentikan Mode Simulasi"
                 } else {
-                    resetReadings()
+                    readingViews.values.forEach { it.text = "—" }
                     status.text = "Status: belum terhubung ke perangkat sensor"
                     mode.text = "MODE: MENUNGGU PERANGKAT"
                     mode.setTextColor(green)
                     text = "Coba Mode Simulasi"
                 }
             }
-        }
-        content.addView(simulationButton, marginParams(bottom = 10))
-        content.addView(label("Rencana koneksi perangkat", 16f, dark, true).apply { setPadding(0, dp(10), 0, dp(6)) })
-        content.addView(label("1. ESP32 mengirim data melalui BLE.\n2. Aplikasi memindai dan memasangkan perangkat.\n3. Data tegangan, arus, suhu, RPM, dan Hall ditampilkan setelah diterima.\n4. Riwayat pengukuran dapat dikembangkan pada tahap berikutnya.", 13f, muted))
+        }, marginParams(bottom = 12))
+        content.addView(label("Format data ESP32", 16f, dark, true).apply { setPadding(0, dp(8), 0, dp(6)) })
+        content.addView(label("Layanan BLE: 0000FFE0-0000-1000-8000-00805F9B34FB\nKarakteristik notifikasi: 0000FFE1-0000-1000-8000-00805F9B34FB\nPayload: satu objek JSON per notifikasi dengan voltage, current, temperature, rpm, dan hall.", 12f, muted))
         content.addView(label("Catatan keselamatan", 15f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(16), 0, dp(6)) })
-        content.addView(label("Angka simulasi hanya contoh untuk menguji antarmuka. Jangan gunakan untuk diagnosis atau keputusan perbaikan. Sensor tegangan dan arus wajib memakai modul dengan rating sesuai baterai serta proteksi/isolasi yang benar. Jangan sambungkan ESP32 langsung ke baterai traksi.", 13f, muted))
+        content.addView(label("Mode simulasi bukan hasil pengukuran. Sensor tegangan dan arus wajib memakai modul dengan rating serta proteksi/isolasi yang benar. Jangan sambungkan pin ESP32 langsung ke baterai traksi. Pemindaian hanya menemukan perangkat yang mengiklankan UUID layanan di atas.", 13f, muted))
         page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         showPage(page)
+    }
+
+    private fun hasSensorBlePermissions(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED &&
+                checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+        } else {
+            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+    private fun requestSensorBlePermissions() {
+        val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        requestPermissions(permissions, 7102)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 7102) {
+            if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+                if (sensorScanPending) sensorBleManager?.startScan()
+            } else {
+                android.widget.Toast.makeText(this, "Izin Bluetooth diperlukan untuk mencari perangkat sensor.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            sensorScanPending = false
+        }
+    }
+
+    override fun onDestroy() {
+        sensorBleManager?.close()
+        sensorBleManager = null
+        super.onDestroy()
     }
 
     private fun showModuleInfo(title: String, description: String) {
