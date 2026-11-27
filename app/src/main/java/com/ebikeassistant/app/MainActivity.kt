@@ -294,6 +294,47 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
+    private fun showWiringGuide() {
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pageColor) }
+        page.addView(topBar("Diagram Kabel & Konektor"))
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18)) }
+        content.addView(label("Referensi jalur kelistrikan", 20f, dark, true))
+        content.addView(label("Pilih bagian sistem untuk melihat alur fungsi dan pemeriksaan konektornya. Ini diagram konsep umum, bukan pinout untuk semua merek.", 14f, muted).apply { setPadding(0, dp(6), 0, dp(16)) })
+        val systems = listOf("Jalur daya utama", "Throttle / gas", "Sensor rem", "Motor BLDC & Hall", "Display dan komunikasi")
+        val selection = spinner(systems)
+        content.addView(selection, marginParams(bottom = 12))
+        val result = label("Diagram dan penjelasan akan tampil di sini.", 14f, dark).apply { setPadding(dp(14)); setBackgroundColor(0xFFFFFFFF.toInt()) }
+        content.addView(Button(this).apply {
+            text = "Tampilkan diagram"; isAllCaps = false; setTextColor(0xFFFFFFFF.toInt()); setBackgroundColor(green)
+            setOnClickListener { result.text = wiringDescription(selection.selectedItemPosition) }
+        }, marginParams(bottom = 12))
+        content.addView(result)
+        content.addView(label("Cara membaca diagram", 17f, dark, true).apply { setPadding(0, dp(18), 0, dp(6)) })
+        content.addView(label("Ikuti arah panah dari sumber menuju beban atau modul. Identifikasi konektor dari label, jumlah pin, bentuk rumah konektor, dan diagram servis kendaraan. Jangan hanya mengandalkan warna kabel.", 13f, muted))
+        content.addView(label("Checklist sebelum melepas konektor", 17f, dark, true).apply { setPadding(0, dp(18), 0, dp(6)) })
+        listOf("Matikan kendaraan dan charger.", "Lepaskan baterai sesuai prosedur pabrikan jika dapat dilepas dengan aman.", "Foto posisi konektor sebelum dibongkar.", "Periksa pin bengkok, korosi, air, dan bekas panas.", "Pastikan konektor terpasang kembali pada pasangan yang benar.").forEach { item ->
+            content.addView(label("□  " + item, 14f, dark).apply {
+                setPadding(0, dp(9), 0, dp(9))
+                setOnClickListener { text = if (text.startsWith("□")) text.replaceFirst(Regex("□"), "☑") else text.replaceFirst(Regex("☑"), "□") }
+            })
+        }
+        content.addView(label("Penting", 16f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(16), 0, dp(6)) })
+        content.addView(label("Susunan pin, tegangan, warna kabel, dan protokol komunikasi berbeda antar produsen. Jangan menyuntikkan tegangan ke pin yang belum teridentifikasi, jangan mengukur resistansi pada rangkaian yang masih bertegangan, dan jangan menjumper pin konektor.", 13f, muted))
+        page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(page)
+    }
+
+    private fun wiringDescription(index: Int): String {
+        return when (index) {
+            0 -> "DIAGRAM KONSEP — JALUR DAYA UTAMA\n\nBaterai (+/−)\n    ↓\nSekring / proteksi sesuai desain\n    ↓\nController\n    ↓\nMotor BLDC\n\nBaterai juga dapat menyuplai display atau aksesori melalui jalur terpisah sesuai rancangan pabrikan. BMS berada di dalam sistem baterai dan tidak boleh dilewati. Periksa konektor dan rating komponen berdasarkan manual."
+            1 -> "DIAGRAM KONSEP — THROTTLE\n\nThrottle (suplai, ground, sinyal)\n    ↓\nKonektor harness\n    ↓\nInput throttle controller\n    ↓\nController mengatur daya motor\n\nJumlah pin dan tegangan sinyal berbeda. Identifikasi suplai, ground, dan sinyal dari diagram model; jangan menebak pin dari warna."
+            2 -> "DIAGRAM KONSEP — SENSOR REM\n\nSakelar / sensor tuas rem\n    ↓\nInput brake controller\n    ↓\nController mengurangi atau memutus penggerak motor\n\nSebagian sistem menggunakan sensor aktif atau jalur berbeda. Jangan menjumper sensor rem karena fitur ini merupakan pengaman."
+            3 -> "DIAGRAM KONSEP — MOTOR BLDC & HALL\n\nController ⇄ tiga jalur fase ⇄ lilitan motor\nController ⇄ suplai / ground / sinyal Hall ⇄ sensor Hall (jika tersedia)\n\nWarna kabel dan susunan pin tidak universal. Cocokkan diagram pin pabrikan. Jangan menyatukan kabel fase atau sinyal Hall."
+            else -> "DIAGRAM KONSEP — DISPLAY & KOMUNIKASI\n\nBaterai / jalur suplai aksesori\n    ↓\nController ⇄ Display\n\nKoneksi dapat berupa jalur daya dan komunikasi serial/protokol khusus. Jumlah pin dan protokol berbeda antar merek. Gunakan manual servis untuk identifikasi."
+        }
+    }
+
     private fun topBar(title: String): LinearLayout {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -340,6 +381,7 @@ class MainActivity : AppCompatActivity() {
                 else if (title == "Pemeriksaan Baterai") showBatteryCheck()
                 else if (title == "Controller & Kelistrikan") showControllerCheck()
                 else if (title == "Motor BLDC") showBldcGuide()
+                else if (title == "Diagram Kabel") showWiringGuide()
                 else showModuleInfo(title, description)
             }
         }
