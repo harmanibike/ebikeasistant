@@ -22,15 +22,31 @@ Aplikasi Android offline-first untuk membantu teknisi mendiagnosis dan memperbai
 8. Database kode error.
 9. Riwayat service lokal.
 
-## Tahap 1
-- [x] Fondasi proyek Android Kotlin.
-- [x] Konfigurasi package dan SDK.
-- [x] Tema terang hijau-putih.
-- [x] Dashboard awal.
+## Status Pengembangan
+### Tahap 1 — Fondasi
+- [x] Proyek Android Kotlin dan konfigurasi package/SDK.
+- [x] Tema terang hijau-putih dan dashboard awal.
 - [x] GitHub Actions build debug APK.
-- [ ] Verifikasi build cloud dan instalasi perangkat.
+- [x] Build cloud pertama berhasil (27 November 2026).
 
-Setiap push ke `main` menjalankan GitHub Actions. APK tersedia sebagai artifact bernama **E-Bike-Assistant-debug**.
+### Tahap 2 — Diagnosis
+- [x] Navigasi dari dashboard ke modul diagnosis.
+- [x] Pilihan jenis kendaraan: sepeda listrik atau motor listrik.
+- [x] Pilihan enam kelompok gejala umum.
+- [x] Hasil analisis awal berupa kemungkinan area dan langkah pemeriksaan.
+- [x] Peringatan keselamatan untuk baterai, charger, dan kelistrikan.
+- [ ] Uji instalasi dan uji fungsi pada perangkat Android fisik.
+- [ ] Perluas pohon diagnosis berdasarkan hasil pengukuran.
+
+### Tahap Berikutnya
+- [ ] Panduan service terstruktur.
+- [ ] Pemeriksaan baterai dan BMS.
+- [ ] Controller, throttle, sensor Hall, dan motor BLDC.
+- [ ] Kalkulator teknisi.
+- [ ] Database kode error dan diagram kabel.
+- [ ] Penyimpanan riwayat service lokal.
+
+Setiap push ke `main` menjalankan GitHub Actions. APK tersedia sebagai artifact bernama **E-Bike-Assistant-debug** dan berlaku 14 hari.
 
 ## Keselamatan
-Gunakan alat ukur sesuai rating. Jangan melakukan hubungan singkat baterai, melewati proteksi BMS, atau menguji rangkaian di luar rating komponen.
+Gunakan alat ukur sesuai rating. Jangan melakukan hubungan singkat baterai, melewati proteksi BMS, atau menguji rangkaian di luar rating komponen. Hentikan penggunaan jika baterai menggembung, berasap, berbau terbakar, atau mengalami panas tidak wajar.
