@@ -14,6 +14,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.setPadding
 import com.google.android.material.card.MaterialCardView
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     private val green = 0xFF168653.toInt()
@@ -335,6 +336,81 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
+    private fun showTechnicianCalculator() {
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pageColor) }
+        page.addView(topBar("Kalkulator Teknisi"))
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18)) }
+        content.addView(label("Perhitungan kelistrikan dasar", 20f, dark, true))
+        content.addView(label("Pilih rumus, masukkan dua nilai, lalu hitung. Gunakan satuan yang benar dan data spesifikasi komponen.", 14f, muted).apply { setPadding(0, dp(6), 0, dp(16)) })
+        val modes = listOf("Daya listrik (W = V × A)", "Arus (A = W ÷ V)", "Tegangan (V = W ÷ A)", "Resistansi (Ω = V ÷ A)", "Energi baterai (Wh = V × Ah)", "Kapasitas (Ah = Wh ÷ V)")
+        val mode = spinner(modes)
+        content.addView(label("Jenis perhitungan", 14f, dark, true))
+        content.addView(mode, marginParams(bottom = 14))
+        val firstLabel = label("Tegangan (Volt)", 14f, dark, true)
+        val first = EditText(this).apply { hint = "Contoh: 48"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED; setSingleLine(true) }
+        val secondLabel = label("Arus (Ampere)", 14f, dark, true)
+        val second = EditText(this).apply { hint = "Contoh: 15"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED; setSingleLine(true) }
+        content.addView(firstLabel)
+        content.addView(first, marginParams(bottom = 10))
+        content.addView(secondLabel)
+        content.addView(second, marginParams(bottom = 14))
+        val result = label("Hasil perhitungan akan tampil di sini.", 15f, muted).apply { setPadding(dp(14)); setBackgroundColor(0xFFFFFFFF.toInt()) }
+        fun updateFields(position: Int) {
+            when (position) {
+                0 -> { firstLabel.text = "Tegangan (Volt)"; first.hint = "Contoh: 48"; secondLabel.text = "Arus (Ampere)"; second.hint = "Contoh: 15" }
+                1 -> { firstLabel.text = "Daya (Watt)"; first.hint = "Contoh: 500"; secondLabel.text = "Tegangan (Volt)"; second.hint = "Contoh: 48" }
+                2 -> { firstLabel.text = "Daya (Watt)"; first.hint = "Contoh: 500"; secondLabel.text = "Arus (Ampere)"; second.hint = "Contoh: 10" }
+                3 -> { firstLabel.text = "Tegangan (Volt)"; first.hint = "Contoh: 48"; secondLabel.text = "Arus (Ampere)"; second.hint = "Contoh: 10" }
+                4 -> { firstLabel.text = "Tegangan (Volt)"; first.hint = "Contoh: 48"; secondLabel.text = "Kapasitas (Ah)"; second.hint = "Contoh: 20" }
+                else -> { firstLabel.text = "Energi (Wh)"; first.hint = "Contoh: 960"; secondLabel.text = "Tegangan (Volt)"; second.hint = "Contoh: 48" }
+            }
+            first.text.clear()
+            second.text.clear()
+            result.text = "Masukkan nilai untuk menghitung."
+            result.setTextColor(muted)
+        }
+        mode.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) { updateFields(position) }
+        }
+        content.addView(Button(this).apply {
+            text = "Hitung"; isAllCaps = false; setTextColor(0xFFFFFFFF.toInt()); setBackgroundColor(green)
+            setOnClickListener {
+                val a = first.text.toString().trim().replace(",", ".").toDoubleOrNull()
+                val b = second.text.toString().trim().replace(",", ".").toDoubleOrNull()
+                val pos = mode.selectedItemPosition
+                val answer = if (a == null || b == null || a <= 0.0 || b <= 0.0) null else when (pos) {
+                    0 -> a * b
+                    1, 2, 3, 5 -> if (b == 0.0) null else a / b
+                    4 -> a * b
+                    else -> null
+                }
+                if (answer == null || !answer.isFinite()) {
+                    result.text = "Masukkan dua angka lebih besar dari nol dan pastikan satuannya benar."
+                    result.setTextColor(0xFFB3261E.toInt())
+                } else {
+                    val unit = when (pos) { 0 -> "W"; 1 -> "A"; 2 -> "V"; 3 -> "Ω"; 4 -> "Wh"; else -> "Ah" }
+                    val formula = when (pos) {
+                        0 -> "P = V × I"
+                        1 -> "I = P ÷ V"
+                        2 -> "V = P ÷ I"
+                        3 -> "R = V ÷ I"
+                        4 -> "Energi = V × Ah"
+                        else -> "Ah = Wh ÷ V"
+                    }
+                    result.text = "Rumus: " + formula + "\\nHasil: " + String.format(Locale.getDefault(), "%.2f", answer) + " " + unit + "\\n\\nHasil adalah perhitungan teoritis. Perhatikan efisiensi, batas arus, tegangan kerja, dan spesifikasi baterai/controller."
+                    result.setTextColor(dark)
+                }
+            }
+        }, marginParams(bottom = 12))
+        content.addView(result)
+        content.addView(label("Catatan teknisi", 16f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(18), 0, dp(6)) })
+        content.addView(label("Kalkulator ini tidak mengukur kondisi baterai atau kemampuan aktual controller. Jangan menggunakan hasil hitungan untuk menaikkan batas arus, mengganti sekring dengan rating lebih besar, atau melampaui rating kabel dan komponen.", 13f, muted))
+        page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(page)
+    }
+
     private fun topBar(title: String): LinearLayout {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -382,6 +458,7 @@ class MainActivity : AppCompatActivity() {
                 else if (title == "Controller & Kelistrikan") showControllerCheck()
                 else if (title == "Motor BLDC") showBldcGuide()
                 else if (title == "Diagram Kabel") showWiringGuide()
+                else if (title == "Kalkulator Teknisi") showTechnicianCalculator()
                 else showModuleInfo(title, description)
             }
         }
