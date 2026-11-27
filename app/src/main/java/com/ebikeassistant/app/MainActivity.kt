@@ -25,6 +25,7 @@ class MainActivity : AppCompatActivity() {
     private val dark = 0xFF18332A.toInt()
     private val muted = 0xFF718078.toInt()
     private val pageColor = 0xFFF5F7F6.toInt()
+    private var isDashboardVisible = true
 
     private val modules = listOf(
         Triple("Diagnosis Kerusakan", "Telusuri gejala dan kemungkinan penyebab masalah.", "01"),
@@ -80,7 +81,7 @@ class MainActivity : AppCompatActivity() {
         })
         scroll.addView(content)
         page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(page)
+        showPage(page, dashboard = true)
     }
 
     private fun showDiagnosis() {
@@ -140,7 +141,7 @@ class MainActivity : AppCompatActivity() {
         content.addView(label("Matikan kendaraan sebelum memeriksa konektor. Jangan menghubung-singkat terminal baterai, membuka baterai bertegangan tinggi tanpa kompetensi, atau melewati proteksi BMS.", 13f, muted))
         scroll.addView(content)
         page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(page)
+        showPage(page)
     }
 
     private fun diagnosisResult(index: Int, vehicle: String): String {
@@ -182,7 +183,11 @@ class MainActivity : AppCompatActivity() {
         val button = Button(this).apply { text = "Hitung rata-rata per grup seri"; isAllCaps = false; setOnClickListener {
             val v = voltage.text.toString().trim().replace(",", ".").toDoubleOrNull()
             val s = series.selectedItem.toString().substringBefore("S").toIntOrNull()
-            result.text = if (v == null || v <= 0.0) "Masukkan tegangan pack yang valid." else if (s == null) "Jumlah seri tidak diketahui. Periksa label baterai." else "Tegangan pack: " + v + " V\\nJumlah seri: " + s + "S\\nRata-rata aritmetika: " + (v / s) + " V per grup seri.\\n\\nIni bukan nilai tiap sel dan bukan penentu kesehatan baterai. Bandingkan dengan spesifikasi pabrikan."
+            result.text = when {
+                v == null || !v.isFinite() || v !in 1.0..200.0 -> "Masukkan tegangan pack antara 1 sampai 200 Volt. Gunakan titik atau koma untuk desimal."
+                s == null -> "Jumlah seri tidak diketahui. Periksa label baterai atau dokumentasi pabrikan sebelum menghitung."
+                else -> "Tegangan pack: " + v + " V\\nJumlah seri: " + s + "S\\nRata-rata aritmetika: " + String.format(Locale.getDefault(), "%.2f", v / s) + " V per grup seri.\\n\\nIni bukan nilai tiap sel dan bukan penentu kesehatan baterai. Bandingkan dengan spesifikasi pabrikan."
+            }
             result.setTextColor(dark)
         } }
         content.addView(button, marginParams(bottom = 12))
@@ -196,7 +201,7 @@ class MainActivity : AppCompatActivity() {
         content.addView(label("Jangan membuka pack, menjumper BMS, atau menghubung-singkat kabel balance. Pemeriksaan internal hanya untuk teknisi kompeten dengan APD dan alat yang sesuai. Jika baterai menggembung, berasap, bocor, berbau, atau panas tidak normal, hentikan penggunaan dan pengisian.", 13f, muted))
         val scroll = ScrollView(this).apply { addView(content) }
         page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(page)
+        showPage(page)
     }
 
 
@@ -229,7 +234,7 @@ class MainActivity : AppCompatActivity() {
         content.addView(label("Peringatan keselamatan", 16f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(16), 0, dp(6)) })
         content.addView(label("Matikan kendaraan sebelum memeriksa konektor. Jangan menjumper sakelar rem, menghubung-singkat kabel fase atau Hall, maupun menguji output controller tanpa prosedur pabrikan, alat yang sesuai, dan kompetensi teknisi.", 13f, muted))
         page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(page)
+        showPage(page)
     }
 
     private fun controllerResult(index: Int, vehicle: String): String {
@@ -280,7 +285,7 @@ class MainActivity : AppCompatActivity() {
         content.addView(label("Peringatan keselamatan", 16f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(16), 0, dp(6)) })
         content.addView(label("Matikan kendaraan dan lepaskan sumber daya sesuai prosedur pabrikan sebelum memeriksa konektor. Jangan menyatukan kabel fase, menjumper kabel Hall, memutar motor dengan alat secara paksa, atau menguji rangkaian hidup tanpa alat dan prosedur yang benar. Pengujian Hall dan fase memerlukan diagram pin serta alat ukur yang sesuai.", 13f, muted))
         page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(page)
+        showPage(page)
     }
 
     private fun bldcResult(type: String, index: Int): String {
@@ -327,7 +332,7 @@ class MainActivity : AppCompatActivity() {
         content.addView(label("Penting", 16f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(16), 0, dp(6)) })
         content.addView(label("Susunan pin, tegangan, warna kabel, dan protokol komunikasi berbeda antar produsen. Jangan menyuntikkan tegangan ke pin yang belum teridentifikasi, jangan mengukur resistansi pada rangkaian yang masih bertegangan, dan jangan menjumper pin konektor.", 13f, muted))
         page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(page)
+        showPage(page)
     }
 
     private fun wiringDescription(index: Int): String {
@@ -412,7 +417,7 @@ class MainActivity : AppCompatActivity() {
         content.addView(label("Catatan teknisi", 16f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(18), 0, dp(6)) })
         content.addView(label("Kalkulator ini tidak mengukur kondisi baterai atau kemampuan aktual controller. Jangan menggunakan hasil hitungan untuk menaikkan batas arus, mengganti sekring dengan rating lebih besar, atau melampaui rating kabel dan komponen.", 13f, muted))
         page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(page)
+        showPage(page)
     }
 
     private fun showErrorCodeDatabase() {
@@ -478,7 +483,7 @@ class MainActivity : AppCompatActivity() {
         })
         content.addView(label("Jika ada asap, bau terbakar, baterai menggembung, kabel meleleh, atau panas tidak wajar, hentikan penggunaan dan pengisian. Jangan melewati BMS atau sistem pengaman rem.", 13f, muted))
         page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(page)
+        showPage(page)
     }
 
     private fun readServiceRecords(): JSONArray {
@@ -495,7 +500,8 @@ class MainActivity : AppCompatActivity() {
 
         fun field(hintText: String, numeric: Boolean = false) = EditText(this).apply {
             hint = hintText
-            inputType = if (numeric) InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            inputType = if (numeric) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            filters = arrayOf(android.text.InputFilter.LengthFilter(if (numeric) 15 else 250))
             setSingleLine(false)
             minLines = if (numeric) 1 else 2
         }
@@ -523,11 +529,17 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener {
                 val complaintText = complaint.text.toString().trim()
                 val workText = work.text.toString().trim()
-                val amount = cost.text.toString().trim().replace(".", "").replace(",", "").toLongOrNull()
-                if (model.text.toString().isBlank() || complaintText.isBlank() || workText.isBlank()) {
-                    android.widget.Toast.makeText(this@MainActivity, "Isi model kendaraan, keluhan, dan tindakan service.", android.widget.Toast.LENGTH_LONG).show()
-                } else if (cost.text.isNotBlank() && (amount == null || amount < 0L)) {
-                    android.widget.Toast.makeText(this@MainActivity, "Masukkan biaya dalam angka Rupiah yang valid.", android.widget.Toast.LENGTH_LONG).show()
+                val modelText = model.text.toString().trim()
+                val amountText = cost.text.toString().trim()
+                val amount = if (amountText.isBlank()) 0L else amountText.toLongOrNull()
+                model.error = if (modelText.isBlank()) "Model kendaraan wajib diisi" else null
+                complaint.error = if (complaintText.isBlank()) "Keluhan wajib diisi" else null
+                work.error = if (workText.isBlank()) "Tindakan service wajib diisi" else null
+                cost.error = if (amountText.isNotBlank() && (amount == null || amount < 0L)) "Masukkan angka Rupiah tanpa titik/koma" else null
+                if (modelText.isBlank() || complaintText.isBlank() || workText.isBlank()) {
+                    android.widget.Toast.makeText(this@MainActivity, "Lengkapi model kendaraan, keluhan, dan tindakan service.", android.widget.Toast.LENGTH_LONG).show()
+                } else if (amount == null || amount < 0L) {
+                    android.widget.Toast.makeText(this@MainActivity, "Biaya harus berupa angka Rupiah bulat tanpa titik atau koma.", android.widget.Toast.LENGTH_LONG).show()
                 } else {
                     val records = readServiceRecords()
                     val record = JSONObject().apply {
@@ -535,12 +547,12 @@ class MainActivity : AppCompatActivity() {
                         put("date", SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(Date()))
                         put("vehicle", vehicle.selectedItem.toString())
                         put("customer", customer.text.toString().trim())
-                        put("model", model.text.toString().trim())
+                        put("model", modelText)
                         put("complaint", complaintText)
                         put("diagnosis", diagnosis.text.toString().trim())
                         put("work", workText)
                         put("parts", parts.text.toString().trim())
-                        put("cost", amount ?: 0L)
+                        put("cost", amount)
                     }
                     records.put(record)
                     getSharedPreferences("service_history", MODE_PRIVATE).edit().putString("records", records.toString()).apply()
@@ -599,7 +611,21 @@ class MainActivity : AppCompatActivity() {
         }
         content.addView(label("Catatan penyimpanan: data riwayat tersimpan lokal pada aplikasi. Menghapus data aplikasi atau memasang ulang tanpa backup dapat menghilangkan catatan. Fitur ekspor/cadangan dan sinkronisasi antarperangkat belum tersedia.", 12f, muted).apply { setPadding(0, dp(14), 0, dp(20)) })
         page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(page)
+        showPage(page)
+    }
+
+    private fun showPage(view: android.view.View, dashboard: Boolean = false) {
+        isDashboardVisible = dashboard
+        setContentView(view)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (isDashboardVisible) {
+            super.onBackPressed()
+        } else {
+            showDashboard()
+        }
     }
 
     private fun topBar(title: String): LinearLayout {
@@ -695,7 +721,7 @@ class MainActivity : AppCompatActivity() {
         content.addView(label(description, 14f, muted).apply { setPadding(0, dp(8), 0, dp(14)) })
         content.addView(label("Modul ini masuk dalam tahapan pengembangan berikutnya. Materi akan dibuat bertahap dan dapat digunakan secara offline.", 14f, dark))
         page.addView(content)
-        setContentView(page)
+        showPage(page)
     }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
