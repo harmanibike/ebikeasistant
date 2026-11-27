@@ -3,8 +3,11 @@ package com.ebikeassistant.app
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.setPadding
@@ -14,12 +17,29 @@ class MainActivity : AppCompatActivity() {
     private val green = 0xFF168653.toInt()
     private val dark = 0xFF18332A.toInt()
     private val muted = 0xFF718078.toInt()
+    private val pageColor = 0xFFF5F7F6.toInt()
+
+    private val modules = listOf(
+        Triple("Diagnosis Kerusakan", "Telusuri gejala dan kemungkinan penyebab masalah.", "01"),
+        Triple("Panduan Service", "Ikuti langkah pemeriksaan dan perbaikan bertahap.", "02"),
+        Triple("Pemeriksaan Baterai", "Pelajari tegangan, kapasitas, sel, dan BMS.", "03"),
+        Triple("Controller & Kelistrikan", "Periksa throttle, sensor Hall, rem, dan kabel.", "04"),
+        Triple("Motor BLDC", "Panduan pemeriksaan motor dan konektornya.", "05"),
+        Triple("Diagram Kabel", "Referensi jalur kabel dan fungsi konektor.", "06"),
+        Triple("Kalkulator Teknisi", "Hitung volt, ampere, watt, ohm, dan kapasitas.", "07"),
+        Triple("Kode Error", "Cari arti kode gangguan kendaraan listrik.", "08"),
+        Triple("Riwayat Service", "Simpan catatan pekerjaan dan hasil pemeriksaan.", "09")
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        showDashboard()
+    }
+
+    private fun showDashboard() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFFF5F7F6.toInt())
+            setBackgroundColor(pageColor)
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -45,18 +65,6 @@ class MainActivity : AppCompatActivity() {
         content.addView(label("ALAT BANTU UTAMA", 12f, green, true).apply {
             setPadding(dp(2), dp(4), dp(2), dp(10))
         })
-
-        val modules = listOf(
-            Triple("Diagnosis Kerusakan", "Telusuri gejala dan kemungkinan penyebab masalah.", "01"),
-            Triple("Panduan Service", "Ikuti langkah pemeriksaan dan perbaikan bertahap.", "02"),
-            Triple("Pemeriksaan Baterai", "Pelajari tegangan, kapasitas, sel, dan BMS.", "03"),
-            Triple("Controller & Kelistrikan", "Periksa throttle, sensor Hall, rem, dan kabel.", "04"),
-            Triple("Motor BLDC", "Panduan pemeriksaan motor dan konektornya.", "05"),
-            Triple("Diagram Kabel", "Referensi jalur kabel dan fungsi konektor.", "06"),
-            Triple("Kalkulator Teknisi", "Hitung volt, ampere, watt, ohm, dan kapasitas.", "07"),
-            Triple("Kode Error", "Cari arti kode gangguan kendaraan listrik.", "08"),
-            Triple("Riwayat Service", "Simpan catatan pekerjaan dan hasil pemeriksaan.", "09")
-        )
         modules.forEach { (title, description, number) ->
             content.addView(moduleCard(number, title, description))
         }
@@ -68,6 +76,120 @@ class MainActivity : AppCompatActivity() {
         setContentView(page)
     }
 
+    private fun showDiagnosis() {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(pageColor)
+        }
+        page.addView(topBar("Diagnosis Kerusakan"))
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18))
+        }
+        content.addView(label("Pilih gejala kendaraan", 20f, dark, true))
+        content.addView(label("Pilih gejala yang paling mendekati kondisi kendaraan. Hasil ini adalah panduan pemeriksaan awal, bukan kepastian kerusakan.", 14f, muted).apply {
+            setPadding(0, dp(6), 0, dp(18))
+        })
+        content.addView(label("Jenis kendaraan", 14f, dark, true))
+        val vehicle = spinner(listOf("Sepeda listrik", "Motor listrik"))
+        content.addView(vehicle, marginParams(bottom = 16))
+        content.addView(label("Gejala utama", 14f, dark, true))
+        val symptoms = listOf(
+            "Kendaraan tidak menyala",
+            "Kendaraan menyala tetapi tidak berjalan",
+            "Tenaga atau kecepatan melemah",
+            "Jalan tersendat atau tenaga putus-putus",
+            "Baterai tidak mengisi daya",
+            "Indikator baterai tidak normal"
+        )
+        val symptom = spinner(symptoms)
+        content.addView(symptom, marginParams(bottom = 16))
+        val result = TextView(this).apply {
+            text = "Hasil pemeriksaan akan muncul di bagian ini."
+            textSize = 14f
+            setTextColor(muted)
+            setPadding(dp(14))
+            setBackgroundColor(0xFFFFFFFF.toInt())
+        }
+        val analyze = Button(this).apply {
+            text = "Analisis Gejala"
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(green)
+            isAllCaps = false
+            setOnClickListener {
+                result.text = diagnosisResult(symptom.selectedItemPosition, vehicle.selectedItem.toString())
+                result.setTextColor(dark)
+            }
+        }
+        content.addView(analyze, marginParams(bottom = 14))
+        content.addView(label("HASIL & LANGKAH PEMERIKSAAN", 12f, green, true).apply {
+            setPadding(0, dp(8), 0, dp(8))
+        })
+        content.addView(result)
+        content.addView(label("Peringatan keselamatan", 13f, 0xFF9A5B00.toInt(), true).apply {
+            setPadding(0, dp(18), 0, dp(5))
+        })
+        content.addView(label("Matikan kendaraan sebelum memeriksa konektor. Jangan menghubung-singkat terminal baterai, membuka baterai bertegangan tinggi tanpa kompetensi, atau melewati proteksi BMS.", 13f, muted))
+        scroll.addView(content)
+        page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(page)
+    }
+
+    private fun diagnosisResult(index: Int, vehicle: String): String {
+        val title = when (index) {
+            0 -> "Kendaraan tidak menyala"
+            1 -> "Menyala tetapi tidak berjalan"
+            2 -> "Tenaga atau kecepatan melemah"
+            3 -> "Jalan tersendat atau tenaga putus-putus"
+            4 -> "Baterai tidak mengisi daya"
+            else -> "Indikator baterai tidak normal"
+        }
+        val checks = when (index) {
+            0 -> listOf("Periksa posisi sakelar utama dan kunci kontak.", "Amati indikator baterai dan kondisi konektor luar.", "Periksa sekring hanya setelah sumber daya dimatikan; ganti dengan rating yang sama.", "Jika tetap mati, minta teknisi memeriksa jalur daya dan BMS.")
+            1 -> listOf("Pastikan standar samping atau sakelar rem tidak sedang mengaktifkan pemutus motor.", "Periksa konektor throttle dan kabel yang terlihat.", "Amati apakah ada kode error pada display.", "Jangan menjumper kabel untuk memaksa motor berputar.")
+            2 -> listOf("Catat tegangan baterai saat diam dan saat digunakan dengan alat ukur yang sesuai.", "Periksa tekanan ban, beban, dan hambatan mekanis roda.", "Periksa konektor baterai dan motor dari kelonggaran atau panas berlebih.", "Pemeriksaan kapasitas baterai dan arus controller sebaiknya dilakukan teknisi.")
+            3 -> listOf("Hentikan penggunaan bila konektor terasa panas atau tercium bau terbakar.", "Periksa konektor luar, kabel terjepit, dan kondisi throttle.", "Catat apakah gejala muncul saat menanjak atau saat baterai melemah.", "Sensor Hall, fase motor, dan controller perlu diuji dengan prosedur serta alat yang sesuai.")
+            4 -> listOf("Pastikan stopkontak dan adaptor sesuai spesifikasi kendaraan.", "Periksa kabel dan konektor charger dari kerusakan fisik.", "Amati lampu indikator charger tanpa membuka casing.", "Hentikan pengisian bila baterai menggembung, panas tidak wajar, berbau, atau mengeluarkan suara.")
+            else -> listOf("Bandingkan indikator dengan tegangan baterai yang diukur teknisi.", "Periksa konektor display dan kabel sensor yang terlihat.", "Catat perubahan indikator saat charger dilepas dan dipasang.", "Jangan menyimpulkan kondisi setiap sel hanya dari indikator panel.")
+        }
+        return buildString {
+            append("Gejala: ").append(title).append("\nJenis kendaraan: ").append(vehicle)
+            append("\n\nKemungkinan area pemeriksaan:")
+            checks.forEachIndexed { i, item -> append("\n").append(i + 1).append(". ").append(item) }
+            append("\n\nJika ditemukan kabel meleleh, asap, bau terbakar, baterai menggembung, atau panas berlebih, hentikan penggunaan dan jauhkan dari bahan mudah terbakar.")
+        }
+    }
+
+    private fun topBar(title: String): LinearLayout {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12))
+            setBackgroundColor(green)
+        }
+        val back = Button(this).apply {
+            text = "‹"
+            textSize = 25f
+            isAllCaps = false
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            setOnClickListener { showDashboard() }
+        }
+        bar.addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
+        bar.addView(label(title, 18f, 0xFFFFFFFF.toInt(), true))
+        return bar
+    }
+
+    private fun spinner(items: List<String>) = Spinner(this).apply {
+        adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, items)
+        setBackgroundColor(0xFFFFFFFF.toInt())
+    }
+
+    private fun marginParams(bottom: Int) = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+    ).apply { bottomMargin = dp(bottom) }
+
     private fun moduleCard(number: String, title: String, description: String): MaterialCardView {
         val card = MaterialCardView(this).apply {
             radius = dp(14).toFloat()
@@ -75,8 +197,14 @@ class MainActivity : AppCompatActivity() {
             setCardBackgroundColor(0xFFFFFFFF.toInt())
             strokeWidth = dp(1)
             strokeColor = 0xFFE7ECE9.toInt()
+            isClickable = true
+            isFocusable = true
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = dp(10)
+            }
+            setOnClickListener {
+                if (title == "Diagnosis Kerusakan") showDiagnosis()
+                else showModuleInfo(title, description)
             }
         }
         val row = LinearLayout(this).apply {
@@ -103,6 +231,23 @@ class MainActivity : AppCompatActivity() {
         row.addView(label("›", 25f, green, true))
         card.addView(row)
         return card
+    }
+
+    private fun showModuleInfo(title: String, description: String) {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(pageColor)
+        }
+        page.addView(topBar(title))
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20))
+        }
+        content.addView(label(title, 21f, dark, true))
+        content.addView(label(description, 14f, muted).apply { setPadding(0, dp(8), 0, dp(14)) })
+        content.addView(label("Modul ini masuk dalam tahapan pengembangan berikutnya. Materi akan dibuat bertahap dan dapat digunakan secara offline.", 14f, dark))
+        page.addView(content)
+        setContentView(page)
     }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
