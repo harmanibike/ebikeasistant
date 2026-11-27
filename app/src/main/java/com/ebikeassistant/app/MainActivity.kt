@@ -36,7 +36,8 @@ class MainActivity : AppCompatActivity() {
         Triple("Diagram Kabel", "Referensi jalur kabel dan fungsi konektor.", "06"),
         Triple("Kalkulator Teknisi", "Hitung volt, ampere, watt, ohm, dan kapasitas.", "07"),
         Triple("Kode Error", "Cari arti kode gangguan kendaraan listrik.", "08"),
-        Triple("Riwayat Service", "Simpan catatan pekerjaan dan hasil pemeriksaan.", "09")
+        Triple("Riwayat Service", "Simpan catatan pekerjaan dan hasil pemeriksaan.", "09"),
+        Triple("Koneksi Sensor", "Persiapan koneksi sensor eksternal melalui BLE.", "10")
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -678,6 +679,7 @@ class MainActivity : AppCompatActivity() {
                 else if (title == "Kalkulator Teknisi") showTechnicianCalculator()
                 else if (title == "Kode Error") showErrorCodeDatabase()
                 else if (title == "Riwayat Service") showServiceHistory()
+                else if (title == "Koneksi Sensor") showSensorConnection()
                 else showModuleInfo(title, description)
             }
         }
@@ -705,6 +707,85 @@ class MainActivity : AppCompatActivity() {
         row.addView(label("›", 25f, green, true))
         card.addView(row)
         return card
+    }
+
+    private fun showSensorConnection() {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(pageColor)
+        }
+        page.addView(topBar("Koneksi Sensor"))
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18))
+        }
+        content.addView(label("Pemantauan sensor kendaraan", 20f, dark, true))
+        content.addView(label("Aplikasi disiapkan untuk menerima data dari modul ESP32 melalui Bluetooth Low Energy (BLE). Sensor fisik belum diperlukan untuk mencoba tampilan ini.", 14f, muted).apply {
+            setPadding(0, dp(6), 0, dp(14))
+        })
+        val status = label("Status: belum terhubung ke perangkat sensor", 14f, muted, true).apply {
+            setPadding(dp(12))
+            setBackgroundColor(0xFFFFFFFF.toInt())
+        }
+        content.addView(status, marginParams(bottom = 12))
+        val mode = label("MODE: MENUNGGU PERANGKAT", 12f, green, true).apply {
+            setPadding(0, dp(4), 0, dp(10))
+        }
+        content.addView(mode)
+        val readings = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14))
+            setBackgroundColor(0xFFFFFFFF.toInt())
+        }
+        fun reading(title: String, value: String) {
+            readings.addView(label(title, 12f, muted))
+            readings.addView(label(value, 19f, dark, true).apply { setPadding(0, dp(2), 0, dp(12)) })
+        }
+        fun resetReadings() {
+            readings.removeAllViews()
+            reading("Tegangan baterai", "— V")
+            reading("Arus", "— A")
+            reading("Suhu sensor", "— °C")
+            reading("Kecepatan motor", "— RPM")
+            reading("Sinyal Hall", "—")
+        }
+        resetReadings()
+        content.addView(readings, marginParams(bottom = 14))
+        var simulated = false
+        val simulationButton = Button(this).apply {
+            text = "Coba Mode Simulasi"
+            isAllCaps = false
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(green)
+            setOnClickListener {
+                simulated = !simulated
+                if (simulated) {
+                    readings.removeAllViews()
+                    reading("Tegangan baterai", "48,6 V")
+                    reading("Arus", "3,2 A")
+                    reading("Suhu sensor", "32 °C")
+                    reading("Kecepatan motor", "185 RPM")
+                    reading("Sinyal Hall", "Terdeteksi (simulasi)")
+                    status.text = "Status: contoh data — bukan pembacaan sensor"
+                    mode.text = "MODE: SIMULASI"
+                    mode.setTextColor(0xFF9A5B00.toInt())
+                    text = "Hentikan Mode Simulasi"
+                } else {
+                    resetReadings()
+                    status.text = "Status: belum terhubung ke perangkat sensor"
+                    mode.text = "MODE: MENUNGGU PERANGKAT"
+                    mode.setTextColor(green)
+                    text = "Coba Mode Simulasi"
+                }
+            }
+        }
+        content.addView(simulationButton, marginParams(bottom = 10))
+        content.addView(label("Rencana koneksi perangkat", 16f, dark, true).apply { setPadding(0, dp(10), 0, dp(6)) })
+        content.addView(label("1. ESP32 mengirim data melalui BLE.\n2. Aplikasi memindai dan memasangkan perangkat.\n3. Data tegangan, arus, suhu, RPM, dan Hall ditampilkan setelah diterima.\n4. Riwayat pengukuran dapat dikembangkan pada tahap berikutnya.", 13f, muted))
+        content.addView(label("Catatan keselamatan", 15f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(16), 0, dp(6)) })
+        content.addView(label("Angka simulasi hanya contoh untuk menguji antarmuka. Jangan gunakan untuk diagnosis atau keputusan perbaikan. Sensor tegangan dan arus wajib memakai modul dengan rating sesuai baterai serta proteksi/isolasi yang benar. Jangan sambungkan ESP32 langsung ke baterai traksi.", 13f, muted))
+        page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        showPage(page)
     }
 
     private fun showModuleInfo(title: String, description: String) {
