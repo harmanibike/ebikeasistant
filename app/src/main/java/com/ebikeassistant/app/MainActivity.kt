@@ -411,6 +411,72 @@ class MainActivity : AppCompatActivity() {
         setContentView(page)
     }
 
+    private fun showErrorCodeDatabase() {
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pageColor) }
+        page.addView(topBar("Database Kode Error"))
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18)) }
+        content.addView(label("Pencarian kode gangguan", 20f, dark, true))
+        content.addView(label("Masukkan kode yang tampil pada display. Pilih kelompok sistem bila kode hanya berupa angka.", 14f, muted).apply { setPadding(0, dp(6), 0, dp(16)) })
+        val system = spinner(listOf("Semua sistem", "Baterai / BMS", "Controller", "Throttle / sensor rem", "Motor BLDC / Hall", "Display / komunikasi"))
+        content.addView(label("Kelompok sistem", 14f, dark, true))
+        content.addView(system, marginParams(bottom = 12))
+        val code = EditText(this).apply {
+            hint = "Contoh kode: E01"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            setSingleLine(true)
+        }
+        content.addView(label("Kode error", 14f, dark, true))
+        content.addView(code, marginParams(bottom = 12))
+        val result = label("Hasil pencarian akan tampil di sini.", 14f, muted).apply {
+            setPadding(dp(14)); setBackgroundColor(0xFFFFFFFF.toInt())
+        }
+        val database = mapOf(
+            "E01" to Pair("Throttle / sensor input", "Kemungkinan gangguan pada sinyal throttle, konektor, atau jalur input controller. Periksa kondisi fisik throttle dan konektor saat kendaraan dimatikan."),
+            "E02" to Pair("Sensor rem / brake cut-off", "Kemungkinan input sensor rem aktif, kabel terputus, konektor bermasalah, atau sensor tidak kembali normal. Periksa gerak tuas dan konektor luar; jangan menjumper sensor."),
+            "E03" to Pair("Sensor Hall motor", "Kemungkinan sinyal Hall tidak terbaca, konektor longgar, kabel rusak, atau sensor bermasalah. Pemeriksaan pin dan sinyal harus mengikuti diagram model."),
+            "E04" to Pair("Proteksi arus controller", "Kemungkinan proteksi arus aktif akibat beban berlebih, hambatan mekanis, atau gangguan controller/motor. Hentikan penggunaan jika kabel atau konektor panas."),
+            "E05" to Pair("Tegangan baterai rendah", "Kemungkinan tegangan pack turun di bawah ambang sistem, baterai lemah, konektor bermasalah, atau pembacaan tidak akurat. Ukur sesuai prosedur dan rating alat."),
+            "E06" to Pair("Tegangan baterai terlalu tinggi", "Kemungkinan tegangan pengisian atau pack melebihi rentang yang dikenali controller. Hentikan pengisian dan cocokkan charger serta baterai dengan spesifikasi pabrikan."),
+            "E07" to Pair("Jalur fase / motor", "Kemungkinan jalur fase, konektor motor, atau rangkaian penggerak mengalami gangguan. Matikan daya; jangan menukar atau menghubung-singkat kabel fase."),
+            "E08" to Pair("Komunikasi display-controller", "Kemungkinan konektor komunikasi, suplai display, atau protokol tidak cocok. Periksa nomor model dan harness; jangan menyuntikkan tegangan ke pin yang belum teridentifikasi."),
+            "E09" to Pair("Suhu / proteksi termal", "Kemungkinan sensor suhu mendeteksi panas berlebih pada motor, controller, atau baterai. Hentikan penggunaan dan biarkan sistem mendingin; jangan membuka pack.")
+        )
+        content.addView(Button(this).apply {
+            text = "Cari kode"; isAllCaps = false; setTextColor(0xFFFFFFFF.toInt()); setBackgroundColor(green)
+            setOnClickListener {
+                val key = code.text.toString().trim().uppercase(Locale.ROOT).replace(" ", "")
+                val selected = system.selectedItemPosition
+                val entry = database[key]
+                val relevant = when (selected) {
+                    1 -> key in listOf("E05", "E06", "E09")
+                    2 -> key in listOf("E04", "E07", "E09")
+                    3 -> key in listOf("E01", "E02")
+                    4 -> key in listOf("E03", "E07", "E09")
+                    5 -> key == "E08"
+                    else -> true
+                }
+                result.text = when {
+                    key.isBlank() -> "Masukkan kode error terlebih dahulu."
+                    entry == null -> "Kode $key belum tersedia pada referensi umum ini. Catat kode persis, merek, model, dan tipe display/controller. Periksa buku servis atau database resmi pabrikan."
+                    !relevant -> "Kode $key tidak termasuk kelompok sistem yang dipilih. Ubah kelompok ke Semua sistem atau pilih kelompok yang sesuai."
+                    else -> "Kode: $key\nKemungkinan area: ${entry.first}\n\nPenjelasan awal: ${entry.second}\n\nLangkah berikutnya: cocokkan kode dengan merek, model, tahun, dan manual servis kendaraan."
+                }
+                result.setTextColor(dark)
+            }
+        }, marginParams(bottom = 12))
+        content.addView(result)
+        content.addView(label("Referensi kode umum", 17f, dark, true).apply { setPadding(0, dp(18), 0, dp(6)) })
+        content.addView(label(database.entries.joinToString("\n") { "${it.key} — ${it.value.first}" }, 13f, dark).apply {
+            setPadding(dp(12)); setBackgroundColor(0xFFFFFFFF.toInt())
+        })
+        content.addView(label("Penting: kode E01–E09 di atas hanya contoh referensi generik untuk membantu triase, bukan standar universal. Arti kode dapat berbeda total antar merek, model, display, dan controller. Jangan mengganti komponen hanya berdasarkan kode ini; konfirmasi melalui manual servis pabrikan.", 13f, 0xFF9A5B00.toInt(), true).apply {
+            setPadding(0, dp(16), 0, dp(6))
+        })
+        content.addView(label("Jika ada asap, bau terbakar, baterai menggembung, kabel meleleh, atau panas tidak wajar, hentikan penggunaan dan pengisian. Jangan melewati BMS atau sistem pengaman rem.", 13f, muted))
+        page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(page)
+    }
+
     private fun topBar(title: String): LinearLayout {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -459,6 +525,7 @@ class MainActivity : AppCompatActivity() {
                 else if (title == "Motor BLDC") showBldcGuide()
                 else if (title == "Diagram Kabel") showWiringGuide()
                 else if (title == "Kalkulator Teknisi") showTechnicianCalculator()
+                else if (title == "Kode Error") showErrorCodeDatabase()
                 else showModuleInfo(title, description)
             }
         }
