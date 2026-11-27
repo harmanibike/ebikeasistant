@@ -35,15 +35,19 @@ Aplikasi Android offline-first untuk membantu teknisi mendiagnosis dan memperbai
 - [x] Pilihan enam kelompok gejala umum.
 - [x] Hasil analisis awal berupa kemungkinan area dan langkah pemeriksaan.
 - [x] Peringatan keselamatan untuk baterai, charger, dan kelistrikan.
-- [ ] Uji instalasi dan uji fungsi pada perangkat Android fisik.\n- [x] Perbaikan error kompilasi checklist baterai dan dukungan input desimal koma.
+- [ ] Uji instalasi dan uji fungsi pada perangkat Android fisik.
+- [x] Perbaikan error kompilasi checklist baterai dan dukungan input desimal koma.
 - [ ] Perluas pohon diagnosis berdasarkan hasil pengukuran.
 
 ### Tahap Berikutnya
 - [ ] Panduan service terstruktur.
 - [x] Pemeriksaan baterai dasar: input seri, tegangan pack, rata-rata per grup seri, checklist fisik, dan peringatan BMS.
-- [x] Pemeriksaan awal Controller & Kelistrikan: throttle, sensor rem, kabel/konektor, gejala tersendat, dan pencatatan kode error.\n- [ ] Pengujian sinyal throttle dan output controller berdasarkan spesifikasi tiap model.\n- [x] Panduan Motor BLDC: tipe hub/mid-drive, gejala, pemeriksaan visual-mekanis, dan pengenalan kabel fase/Hall dengan peringatan bahwa warna/pin tidak universal.
+- [x] Pemeriksaan awal Controller & Kelistrikan: throttle, sensor rem, kabel/konektor, gejala tersendat, dan pencatatan kode error.
+- [ ] Pengujian sinyal throttle dan output controller berdasarkan spesifikasi tiap model.
+- [x] Panduan Motor BLDC: tipe hub/mid-drive, gejala, pemeriksaan visual-mekanis, dan pengenalan kabel fase/Hall dengan peringatan bahwa warna/pin tidak universal.
 - [ ] Kalkulator teknisi.
-- [ ] Database kode error dan diagram kabel.
+- [ ] Database kode error.
+- [x] Diagram kabel konsep: daya utama, throttle, sensor rem, motor BLDC/Hall, display/komunikasi, dan checklist konektor.
 - [ ] Penyimpanan riwayat service lokal.
 
 Setiap push ke `main` menjalankan GitHub Actions. APK tersedia sebagai artifact bernama **E-Bike-Assistant-debug** dan berlaku 14 hari.
