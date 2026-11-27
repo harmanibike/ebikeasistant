@@ -41,7 +41,7 @@ Aplikasi Android offline-first untuk membantu teknisi mendiagnosis dan memperbai
 ### Tahap Berikutnya
 - [ ] Panduan service terstruktur.
 - [x] Pemeriksaan baterai dasar: input seri, tegangan pack, rata-rata per grup seri, checklist fisik, dan peringatan BMS.
-- [x] Pemeriksaan awal Controller & Kelistrikan: throttle, sensor rem, kabel/konektor, gejala tersendat, dan pencatatan kode error.\n- [ ] Pengujian sinyal throttle, sensor Hall, dan output controller berdasarkan spesifikasi tiap model.
+- [x] Pemeriksaan awal Controller & Kelistrikan: throttle, sensor rem, kabel/konektor, gejala tersendat, dan pencatatan kode error.\n- [ ] Pengujian sinyal throttle dan output controller berdasarkan spesifikasi tiap model.\n- [x] Panduan Motor BLDC: tipe hub/mid-drive, gejala, pemeriksaan visual-mekanis, dan pengenalan kabel fase/Hall dengan peringatan bahwa warna/pin tidak universal.
 - [ ] Kalkulator teknisi.
 - [ ] Database kode error dan diagram kabel.
 - [ ] Penyimpanan riwayat service lokal.
