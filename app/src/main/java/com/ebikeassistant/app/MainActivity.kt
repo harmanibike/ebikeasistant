@@ -243,6 +243,57 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
+    private fun showBldcGuide() {
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pageColor) }
+        page.addView(topBar("Motor BLDC & Sensor Hall"))
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18)) }
+        content.addView(label("Panduan pemeriksaan motor BLDC", 20f, dark, true))
+        content.addView(label("Pilih tipe motor dan gejala. Panduan ini berfokus pada pemeriksaan visual dan mekanis tanpa membuka motor atau menghubung-singkat kabel.", 14f, muted).apply { setPadding(0, dp(6), 0, dp(16)) })
+        content.addView(label("Tipe motor", 14f, dark, true))
+        val type = spinner(listOf("Hub motor / dinamo roda", "Mid-drive / motor tengah", "Tidak diketahui"))
+        content.addView(type, marginParams(bottom = 14))
+        content.addView(label("Gejala", 14f, dark, true))
+        val symptoms = listOf("Roda terasa berat saat didorong", "Motor berdengung tetapi roda tidak berputar", "Motor bergetar atau tersendat", "Tenaga motor lemah", "Motor cepat panas atau berbunyi kasar", "Kabel motor atau konektor rusak")
+        val symptom = spinner(symptoms)
+        content.addView(symptom, marginParams(bottom = 14))
+        val result = label("Pilih gejala lalu tekan tombol untuk melihat langkah pemeriksaan.", 14f, muted).apply { setPadding(dp(14)); setBackgroundColor(0xFFFFFFFF.toInt()) }
+        content.addView(Button(this).apply {
+            text = "Analisis motor"; isAllCaps = false; setTextColor(0xFFFFFFFF.toInt()); setBackgroundColor(green)
+            setOnClickListener { result.text = bldcResult(type.selectedItem.toString(), symptom.selectedItemPosition); result.setTextColor(dark) }
+        }, marginParams(bottom = 12))
+        content.addView(result)
+        content.addView(label("Pengenalan kabel motor BLDC", 17f, dark, true).apply { setPadding(0, dp(18), 0, dp(6)) })
+        content.addView(label("Pada banyak motor BLDC, tiga kabel fase berukuran lebih besar sering diberi warna kuning, hijau, dan biru. Sensor Hall pada motor yang menggunakannya biasanya memiliki kabel suplai, ground, dan tiga sinyal. Warna kabel dan susunan pin tidak universal; selalu cocokkan dengan diagram servis model kendaraan.", 13f, muted))
+        content.addView(label("Checklist visual & mekanis", 17f, dark, true).apply { setPadding(0, dp(18), 0, dp(6)) })
+        listOf("Kabel keluar motor tidak terkelupas atau terjepit.", "Konektor fase dan sensor tidak meleleh atau korosi.", "Roda dapat diputar dengan tangan saat kendaraan mati dan aman diangkat.", "Tidak terdengar gesekan atau bunyi bearing yang kasar.", "Tidak ada bekas air atau kerusakan pada kabel poros.").forEach { item ->
+            content.addView(label("□  " + item, 14f, dark).apply {
+                setPadding(0, dp(9), 0, dp(9))
+                setOnClickListener { text = if (text.startsWith("□")) text.replaceFirst(Regex("□"), "☑") else text.replaceFirst(Regex("☑"), "□") }
+            })
+        }
+        content.addView(label("Peringatan keselamatan", 16f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(16), 0, dp(6)) })
+        content.addView(label("Matikan kendaraan dan lepaskan sumber daya sesuai prosedur pabrikan sebelum memeriksa konektor. Jangan menyatukan kabel fase, menjumper kabel Hall, memutar motor dengan alat secara paksa, atau menguji rangkaian hidup tanpa alat dan prosedur yang benar. Pengujian Hall dan fase memerlukan diagram pin serta alat ukur yang sesuai.", 13f, muted))
+        page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(page)
+    }
+
+    private fun bldcResult(type: String, index: Int): String {
+        val steps = when (index) {
+            0 -> listOf("Pastikan rem tidak menahan roda dan kendaraan sudah aman ditopang.", "Periksa apakah ada gesekan kampas rem, ban, atau bagian mekanis lain.", "Jika roda tetap berat saat motor terisolasi sesuai prosedur servis, teknisi perlu memeriksa bearing dan kemungkinan hambatan internal motor.", "Jangan memaksa roda berputar menggunakan throttle saat kendaraan ditopang.")
+            1 -> listOf("Hentikan percobaan throttle berulang untuk mencegah panas pada controller atau motor.", "Periksa konektor luar dan kabel poros dari kerusakan saat daya dimatikan.", "Pastikan roda tidak terkunci oleh rem atau hambatan mekanis.", "Pemeriksaan urutan fase dan sinyal Hall harus mengikuti diagram model; jangan mencoba kombinasi kabel secara acak.")
+            2 -> listOf("Periksa roda, dudukan motor, dan bagian mekanis yang mungkin longgar.", "Periksa kabel dan konektor motor dari tarikan atau panas.", "Catat apakah getaran muncul sejak awal atau hanya saat beban tinggi.", "Teknisi dapat memeriksa sensor Hall dan rangkaian fase memakai alat serta prosedur pabrikan.")
+            3 -> listOf("Periksa tekanan ban, beban, dan hambatan roda.", "Amati kondisi baterai dan catat tegangan sesuai spesifikasi pengukuran.", "Periksa konektor luar motor dan baterai saat kendaraan dimatikan.", "Pemeriksaan arus controller dan kondisi lilitan motor perlu dilakukan teknisi.")
+            4 -> listOf("Hentikan penggunaan bila motor sangat panas, berbau, atau mengeluarkan suara tidak normal.", "Periksa apakah roda atau rem menimbulkan hambatan mekanis.", "Periksa area luar motor dan konektor tanpa membuka unit.", "Bearing, lilitan, dan isolasi motor harus diperiksa teknisi dengan prosedur yang sesuai.")
+            else -> listOf("Matikan kendaraan sebelum menyentuh konektor.", "Periksa isolasi kabel, pin konektor, dan area kabel yang keluar dari poros.", "Jangan gunakan konektor yang meleleh, terbakar, atau kemasukan air.", "Ganti komponen hanya berdasarkan diagram dan spesifikasi pabrikan.")
+        }
+        return buildString {
+            append("Tipe motor: ").append(type).append("\nLangkah pemeriksaan awal:")
+            steps.forEachIndexed { i, step -> append("\n").append(i + 1).append(". ").append(step) }
+            append("\n\nCatatan: warna kabel bukan standar universal. Pastikan identifikasi pin dari diagram model yang tepat.")
+        }
+    }
+
     private fun topBar(title: String): LinearLayout {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -288,6 +339,7 @@ class MainActivity : AppCompatActivity() {
                 if (title == "Diagnosis Kerusakan") showDiagnosis()
                 else if (title == "Pemeriksaan Baterai") showBatteryCheck()
                 else if (title == "Controller & Kelistrikan") showControllerCheck()
+                else if (title == "Motor BLDC") showBldcGuide()
                 else showModuleInfo(title, description)
             }
         }
