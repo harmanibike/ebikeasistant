@@ -64,7 +64,7 @@ Gunakan alat ukur sesuai rating. Jangan melakukan hubungan singkat baterai, mele
 - [x] Izin Bluetooth runtime untuk Android 12+; izin lokasi latar depan lama hanya untuk proses pemindaian BLE pada Android 7–11 sesuai persyaratan sistem Android.
 - [x] Koneksi GATT, penemuan karakteristik, dan penerimaan notifikasi.
 - [x] Parser JSON untuk tegangan, arus, suhu, RPM, dan status Hall.
-- [ ] Firmware ESP32 yang mengiklankan UUID proyek dan mengirim payload JSON.
-- [ ] Uji koneksi menggunakan perangkat ESP32 fisik.
+- [x] Firmware starter ESP32 Arduino yang mengiklankan UUID proyek dan mengirim payload JSON berkala; nilai sensor belum dikonfigurasi sehingga dikirim sebagai null.
+- [ ] Uji koneksi menggunakan perangkat ESP32 fisik (menunggu board tersedia).
 - UUID layanan: `0000FFE0-0000-1000-8000-00805F9B34FB`; karakteristik data: `0000FFE1-0000-1000-8000-00805F9B34FB`.
 - Contoh payload satu objek JSON per notifikasi: `{"voltage":48.6,"current":3.2,"temperature":32,"rpm":185,"hall":"OK"}`.
