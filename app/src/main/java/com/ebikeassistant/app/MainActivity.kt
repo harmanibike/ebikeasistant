@@ -761,7 +761,8 @@ class MainActivity : AppCompatActivity() {
         content.addView(label("PERANGKAT DITEMUKAN", 12f, green, true).apply { setPadding(0, dp(8), 0, dp(6)) })
         content.addView(devices, marginParams(bottom = 10))
 
-        val manager = SensorBleManager(this, object : SensorBleManager.Listener {
+        lateinit var manager: SensorBleManager
+        manager = SensorBleManager(this, object : SensorBleManager.Listener {
             override fun onStatus(message: String) {
                 runOnUiThread {
                     status.text = "Status: $message"
