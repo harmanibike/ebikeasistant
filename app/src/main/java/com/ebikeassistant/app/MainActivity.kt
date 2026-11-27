@@ -5,6 +5,8 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.EditText
+import android.text.InputType
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
@@ -161,6 +163,37 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showBatteryCheck() {
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pageColor) }
+        page.addView(topBar("Pemeriksaan Baterai & BMS"))
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18)) }
+        content.addView(label("Pemeriksaan dasar baterai", 20f, dark, true))
+        content.addView(label("Pilih jumlah grup seri dan masukkan tegangan pack hasil pengukuran.", 14f, muted))
+        val series = spinner(listOf("10S", "13S", "14S", "16S", "20S", "Tidak diketahui"))
+        content.addView(series, marginParams(bottom = 12))
+        val voltage = EditText(this).apply { hint = "Tegangan pack (Volt), contoh 48.5"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL; setSingleLine(true) }
+        content.addView(voltage, marginParams(bottom = 12))
+        val result = label("Hasil hitungan akan tampil di sini.", 14f, muted)
+        val button = Button(this).apply { text = "Hitung rata-rata per grup seri"; isAllCaps = false; setOnClickListener {
+            val v = voltage.text.toString().trim().toDoubleOrNull()
+            val s = series.selectedItem.toString().substringBefore("S").toIntOrNull()
+            result.text = if (v == null || v <= 0.0) "Masukkan tegangan pack yang valid." else if (s == null) "Jumlah seri tidak diketahui. Periksa label baterai." else "Tegangan pack: " + v + " V\\nJumlah seri: " + s + "S\\nRata-rata aritmetika: " + (v / s) + " V per grup seri.\\n\\nIni bukan nilai tiap sel dan bukan penentu kesehatan baterai. Bandingkan dengan spesifikasi pabrikan."
+            result.setTextColor(dark)
+        } }
+        content.addView(button, marginParams(bottom = 12))
+        content.addView(result, marginParams(bottom = 16))
+        content.addView(label("Checklist pemeriksaan luar", 17f, dark, true))
+        listOf("Casing tidak retak atau menggembung.", "Tidak ada bau, asap, kebocoran, atau panas tidak wajar.", "Konektor luar bersih, kering, dan tidak meleleh.", "Charger sesuai spesifikasi baterai.").forEach { item ->
+            val row = label("□  " + item, 14f, dark).apply { setPadding(0, dp(9), 0, dp(9)); setOnClickListener { text = if (text.startsWith("□")) text.replaceFirst("□", "☑") else text.replaceFirst("☑", "□") } }
+            content.addView(row)
+        }
+        content.addView(label("Keselamatan BMS", 16f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(16), 0, dp(6)) })
+        content.addView(label("Jangan membuka pack, menjumper BMS, atau menghubung-singkat kabel balance. Pemeriksaan internal hanya untuk teknisi kompeten dengan APD dan alat yang sesuai. Jika baterai menggembung, berasap, bocor, berbau, atau panas tidak normal, hentikan penggunaan dan pengisian.", 13f, muted))
+        val scroll = ScrollView(this).apply { addView(content) }
+        page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(page)
+    }
+
     private fun topBar(title: String): LinearLayout {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -204,6 +237,7 @@ class MainActivity : AppCompatActivity() {
             }
             setOnClickListener {
                 if (title == "Diagnosis Kerusakan") showDiagnosis()
+                else if (title == "Pemeriksaan Baterai") showBatteryCheck()
                 else showModuleInfo(title, description)
             }
         }
