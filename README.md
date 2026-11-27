@@ -48,7 +48,8 @@ Aplikasi Android offline-first untuk membantu teknisi mendiagnosis dan memperbai
 - [x] Kalkulator teknisi: daya, arus, tegangan, resistansi, energi Wh, dan kapasitas Ah.
 - [x] Database kode error generik yang dapat dicari (E01–E09), dikelompokkan menurut sistem, dengan catatan bahwa arti kode wajib diverifikasi pada manual merek/model.
 - [x] Diagram kabel konsep: daya utama, throttle, sensor rem, motor BLDC/Hall, display/komunikasi, dan checklist konektor.
-- [ ] Penyimpanan riwayat service lokal.
+- [x] Riwayat service lokal: input kendaraan, pelanggan opsional, model, keluhan, diagnosis, tindakan, sparepart, biaya, daftar catatan, dan hapus catatan. Data tersimpan di perangkat melalui SharedPreferences/JSON dan dapat digunakan offline.
+- [ ] Ekspor/cadangan riwayat service dan sinkronisasi antarperangkat.
 
 Setiap push ke `main` menjalankan GitHub Actions. APK tersedia sebagai artifact bernama **E-Bike-Assistant-debug** dan berlaku 14 hari.
 
