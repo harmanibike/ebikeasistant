@@ -45,7 +45,7 @@ Aplikasi Android offline-first untuk membantu teknisi mendiagnosis dan memperbai
 - [x] Pemeriksaan awal Controller & Kelistrikan: throttle, sensor rem, kabel/konektor, gejala tersendat, dan pencatatan kode error.
 - [ ] Pengujian sinyal throttle dan output controller berdasarkan spesifikasi tiap model.
 - [x] Panduan Motor BLDC: tipe hub/mid-drive, gejala, pemeriksaan visual-mekanis, dan pengenalan kabel fase/Hall dengan peringatan bahwa warna/pin tidak universal.
-- [ ] Kalkulator teknisi.
+- [x] Kalkulator teknisi: daya, arus, tegangan, resistansi, energi Wh, dan kapasitas Ah.
 - [ ] Database kode error.
 - [x] Diagram kabel konsep: daya utama, throttle, sensor rem, motor BLDC/Hall, display/komunikasi, dan checklist konektor.
 - [ ] Penyimpanan riwayat service lokal.
