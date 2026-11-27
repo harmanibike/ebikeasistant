@@ -40,7 +40,7 @@ Aplikasi Android offline-first untuk membantu teknisi mendiagnosis dan memperbai
 
 ### Tahap Berikutnya
 - [ ] Panduan service terstruktur.
-- [ ] Pemeriksaan baterai dan BMS.
+- [x] Pemeriksaan baterai dasar: input seri, tegangan pack, rata-rata per grup seri, checklist fisik, dan peringatan BMS.
 - [ ] Controller, throttle, sensor Hall, dan motor BLDC.
 - [ ] Kalkulator teknisi.
 - [ ] Database kode error dan diagram kabel.
