@@ -46,7 +46,7 @@ Aplikasi Android offline-first untuk membantu teknisi mendiagnosis dan memperbai
 - [ ] Pengujian sinyal throttle dan output controller berdasarkan spesifikasi tiap model.
 - [x] Panduan Motor BLDC: tipe hub/mid-drive, gejala, pemeriksaan visual-mekanis, dan pengenalan kabel fase/Hall dengan peringatan bahwa warna/pin tidak universal.
 - [x] Kalkulator teknisi: daya, arus, tegangan, resistansi, energi Wh, dan kapasitas Ah.
-- [ ] Database kode error.
+- [x] Database kode error generik yang dapat dicari (E01–E09), dikelompokkan menurut sistem, dengan catatan bahwa arti kode wajib diverifikasi pada manual merek/model.
 - [x] Diagram kabel konsep: daya utama, throttle, sensor rem, motor BLDC/Hall, display/komunikasi, dan checklist konektor.
 - [ ] Penyimpanan riwayat service lokal.
 
