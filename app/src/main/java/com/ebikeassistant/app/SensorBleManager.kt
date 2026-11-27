@@ -152,8 +152,8 @@ class SensorBleManager(
                 listener.onError("Karakteristik data tidak ditemukan. Periksa firmware ESP32.")
                 return
             }
-            val supportsNotify = characteristic.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
-            val supportsIndicate = characteristic.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0
+            val supportsNotify = (characteristic.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0
+            val supportsIndicate = (characteristic.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
             if (!supportsNotify && !supportsIndicate) {
                 listener.onError("Karakteristik sensor tidak mendukung notifikasi data.")
                 return
