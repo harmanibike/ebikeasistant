@@ -15,6 +15,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.setPadding
 import com.google.android.material.card.MaterialCardView
 import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
 
 class MainActivity : AppCompatActivity() {
     private val green = 0xFF168653.toInt()
@@ -477,6 +481,127 @@ class MainActivity : AppCompatActivity() {
         setContentView(page)
     }
 
+    private fun readServiceRecords(): JSONArray {
+        val raw = getSharedPreferences("service_history", MODE_PRIVATE).getString("records", "[]") ?: "[]"
+        return try { JSONArray(raw) } catch (_: Exception) { JSONArray() }
+    }
+
+    private fun showServiceHistory() {
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pageColor) }
+        page.addView(topBar("Riwayat Service Lokal"))
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18)) }
+        content.addView(label("Catat pekerjaan service", 20f, dark, true))
+        content.addView(label("Data tersimpan di perangkat ini dan dapat dibuka tanpa internet. Data tidak otomatis tersinkron ke perangkat lain.", 14f, muted).apply { setPadding(0, dp(6), 0, dp(16)) })
+
+        fun field(hintText: String, numeric: Boolean = false) = EditText(this).apply {
+            hint = hintText
+            inputType = if (numeric) InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setSingleLine(false)
+            minLines = if (numeric) 1 else 2
+        }
+        val vehicle = spinner(listOf("Sepeda listrik", "Motor listrik"))
+        val customer = field("Nama pelanggan (opsional)")
+        val model = field("Merek / model kendaraan")
+        val complaint = field("Keluhan pelanggan")
+        val diagnosis = field("Hasil pemeriksaan / diagnosis")
+        val work = field("Tindakan service yang dilakukan")
+        val parts = field("Komponen / sparepart yang diganti (opsional)")
+        val cost = field("Biaya service (Rupiah)", true)
+
+        content.addView(label("Jenis kendaraan", 14f, dark, true))
+        content.addView(vehicle, marginParams(bottom = 10))
+        listOf(
+            "Pelanggan" to customer, "Merek / model" to model, "Keluhan" to complaint,
+            "Hasil diagnosis" to diagnosis, "Tindakan service" to work,
+            "Sparepart" to parts, "Biaya (Rp)" to cost
+        ).forEach { (title, input) ->
+            content.addView(label(title, 14f, dark, true))
+            content.addView(input, marginParams(bottom = 10))
+        }
+        content.addView(Button(this).apply {
+            text = "Simpan riwayat service"; isAllCaps = false; setTextColor(0xFFFFFFFF.toInt()); setBackgroundColor(green)
+            setOnClickListener {
+                val complaintText = complaint.text.toString().trim()
+                val workText = work.text.toString().trim()
+                val amount = cost.text.toString().trim().replace(".", "").replace(",", "").toLongOrNull()
+                if (model.text.toString().isBlank() || complaintText.isBlank() || workText.isBlank()) {
+                    android.widget.Toast.makeText(this@MainActivity, "Isi model kendaraan, keluhan, dan tindakan service.", android.widget.Toast.LENGTH_LONG).show()
+                } else if (cost.text.isNotBlank() && (amount == null || amount < 0L)) {
+                    android.widget.Toast.makeText(this@MainActivity, "Masukkan biaya dalam angka Rupiah yang valid.", android.widget.Toast.LENGTH_LONG).show()
+                } else {
+                    val records = readServiceRecords()
+                    val record = JSONObject().apply {
+                        put("id", System.currentTimeMillis().toString())
+                        put("date", SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(Date()))
+                        put("vehicle", vehicle.selectedItem.toString())
+                        put("customer", customer.text.toString().trim())
+                        put("model", model.text.toString().trim())
+                        put("complaint", complaintText)
+                        put("diagnosis", diagnosis.text.toString().trim())
+                        put("work", workText)
+                        put("parts", parts.text.toString().trim())
+                        put("cost", amount ?: 0L)
+                    }
+                    records.put(record)
+                    getSharedPreferences("service_history", MODE_PRIVATE).edit().putString("records", records.toString()).apply()
+                    android.widget.Toast.makeText(this@MainActivity, "Riwayat service tersimpan di perangkat.", android.widget.Toast.LENGTH_SHORT).show()
+                    showServiceHistory()
+                }
+            }
+        }, marginParams(bottom = 18))
+
+        content.addView(label("CATATAN TERSIMPAN", 12f, green, true).apply { setPadding(0, dp(8), 0, dp(8)) })
+        val records = readServiceRecords()
+        if (records.length() == 0) {
+            content.addView(label("Belum ada riwayat service. Catatan yang disimpan akan muncul di sini.", 14f, muted))
+        } else {
+            for (i in records.length() - 1 downTo 0) {
+                val item = records.optJSONObject(i) ?: continue
+                val card = MaterialCardView(this).apply {
+                    radius = dp(12).toFloat()
+                    cardElevation = dp(1).toFloat()
+                    setCardBackgroundColor(0xFFFFFFFF.toInt())
+                    strokeWidth = dp(1)
+                    strokeColor = 0xFFE7ECE9.toInt()
+                    layoutParams = marginParams(10)
+                }
+                val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14)) }
+                details.addView(label(item.optString("model"), 16f, dark, true))
+                details.addView(label(item.optString("date") + " • " + item.optString("vehicle"), 12f, muted).apply { setPadding(0, dp(3), 0, dp(8)) })
+                details.addView(label("Keluhan: " + item.optString("complaint"), 13f, dark))
+                details.addView(label("Tindakan: " + item.optString("work"), 13f, dark).apply { setPadding(0, dp(4), 0, dp(4)) })
+                if (item.optString("diagnosis").isNotBlank()) details.addView(label("Diagnosis: " + item.optString("diagnosis"), 13f, muted))
+                if (item.optString("parts").isNotBlank()) details.addView(label("Sparepart: " + item.optString("parts"), 13f, muted))
+                details.addView(label("Pelanggan: " + item.optString("customer").ifBlank { "—" }, 13f, muted))
+                details.addView(label("Biaya: Rp " + String.format(Locale("id", "ID"), "%,d", item.optLong("cost")).replace(',', '.'), 13f, green, true).apply { setPadding(0, dp(6), 0, dp(4)) })
+                details.addView(Button(this).apply {
+                    text = "Hapus catatan"; isAllCaps = false
+                    setOnClickListener {
+                        androidx.appcompat.app.AlertDialog.Builder(this@MainActivity)
+                            .setTitle("Hapus riwayat?")
+                            .setMessage("Catatan service ini akan dihapus dari perangkat.")
+                            .setNegativeButton("Batal", null)
+                            .setPositiveButton("Hapus") { _, _ ->
+                                val current = readServiceRecords()
+                                val updated = JSONArray()
+                                for (j in 0 until current.length()) {
+                                    val candidate = current.optJSONObject(j)
+                                    if (candidate?.optString("id") != item.optString("id")) updated.put(candidate)
+                                }
+                                getSharedPreferences("service_history", MODE_PRIVATE).edit().putString("records", updated.toString()).apply()
+                                showServiceHistory()
+                            }.show()
+                    }
+                })
+                card.addView(details)
+                content.addView(card)
+            }
+        }
+        content.addView(label("Catatan penyimpanan: data riwayat tersimpan lokal pada aplikasi. Menghapus data aplikasi atau memasang ulang tanpa backup dapat menghilangkan catatan. Fitur ekspor/cadangan dan sinkronisasi antarperangkat belum tersedia.", 12f, muted).apply { setPadding(0, dp(14), 0, dp(20)) })
+        page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(page)
+    }
+
     private fun topBar(title: String): LinearLayout {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -526,6 +651,7 @@ class MainActivity : AppCompatActivity() {
                 else if (title == "Diagram Kabel") showWiringGuide()
                 else if (title == "Kalkulator Teknisi") showTechnicianCalculator()
                 else if (title == "Kode Error") showErrorCodeDatabase()
+                else if (title == "Riwayat Service") showServiceHistory()
                 else showModuleInfo(title, description)
             }
         }
