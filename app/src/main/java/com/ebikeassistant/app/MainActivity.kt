@@ -175,7 +175,7 @@ class MainActivity : AppCompatActivity() {
         content.addView(voltage, marginParams(bottom = 12))
         val result = label("Hasil hitungan akan tampil di sini.", 14f, muted)
         val button = Button(this).apply { text = "Hitung rata-rata per grup seri"; isAllCaps = false; setOnClickListener {
-            val v = voltage.text.toString().trim().toDoubleOrNull()
+            val v = voltage.text.toString().trim().replace(",", ".").toDoubleOrNull()
             val s = series.selectedItem.toString().substringBefore("S").toIntOrNull()
             result.text = if (v == null || v <= 0.0) "Masukkan tegangan pack yang valid." else if (s == null) "Jumlah seri tidak diketahui. Periksa label baterai." else "Tegangan pack: " + v + " V\\nJumlah seri: " + s + "S\\nRata-rata aritmetika: " + (v / s) + " V per grup seri.\\n\\nIni bukan nilai tiap sel dan bukan penentu kesehatan baterai. Bandingkan dengan spesifikasi pabrikan."
             result.setTextColor(dark)
@@ -184,7 +184,7 @@ class MainActivity : AppCompatActivity() {
         content.addView(result, marginParams(bottom = 16))
         content.addView(label("Checklist pemeriksaan luar", 17f, dark, true))
         listOf("Casing tidak retak atau menggembung.", "Tidak ada bau, asap, kebocoran, atau panas tidak wajar.", "Konektor luar bersih, kering, dan tidak meleleh.", "Charger sesuai spesifikasi baterai.").forEach { item ->
-            val row = label("□  " + item, 14f, dark).apply { setPadding(0, dp(9), 0, dp(9)); setOnClickListener { text = if (text.startsWith("□")) text.replaceFirst("□", "☑") else text.replaceFirst("☑", "□") } }
+            val row = label("□  " + item, 14f, dark).apply { setPadding(0, dp(9), 0, dp(9)); setOnClickListener { text = if (text.startsWith("□")) text.replaceFirst(Regex("□"), "☑") else text.replaceFirst(Regex("☑"), "□") } }
             content.addView(row)
         }
         content.addView(label("Keselamatan BMS", 16f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(16), 0, dp(6)) })
@@ -192,6 +192,55 @@ class MainActivity : AppCompatActivity() {
         val scroll = ScrollView(this).apply { addView(content) }
         page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(page)
+    }
+
+
+    private fun showControllerCheck() {
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pageColor) }
+        page.addView(topBar("Controller & Kelistrikan"))
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18)) }
+        content.addView(label("Pemeriksaan sistem kontrol", 20f, dark, true))
+        content.addView(label("Pilih gejala untuk mendapatkan urutan pemeriksaan luar yang aman. Hasil bukan vonis komponen rusak.", 14f, muted).apply { setPadding(0, dp(6), 0, dp(16)) })
+        content.addView(label("Jenis kendaraan", 14f, dark, true))
+        val vehicle = spinner(listOf("Sepeda listrik", "Motor listrik"))
+        content.addView(vehicle, marginParams(bottom = 14))
+        content.addView(label("Gejala", 14f, dark, true))
+        val symptoms = listOf("Throttle tidak merespons", "Motor terputus saat tuas gas dilepas/ditekan", "Motor tersendat atau bergetar", "Kendaraan tidak mau jalan setelah tuas rem digunakan", "Display menampilkan kode error", "Kabel atau konektor terasa panas")
+        val symptom = spinner(symptoms)
+        content.addView(symptom, marginParams(bottom = 14))
+        val result = label("Hasil pemeriksaan akan tampil di sini.", 14f, muted).apply { setPadding(dp(14)); setBackgroundColor(0xFFFFFFFF.toInt()) }
+        content.addView(Button(this).apply {
+            text = "Tampilkan langkah pemeriksaan"; isAllCaps = false; setTextColor(0xFFFFFFFF.toInt()); setBackgroundColor(green)
+            setOnClickListener { result.text = controllerResult(symptom.selectedItemPosition, vehicle.selectedItem.toString()); result.setTextColor(dark) }
+        }, marginParams(bottom = 12))
+        content.addView(result)
+        content.addView(label("Checklist pemeriksaan luar", 17f, dark, true).apply { setPadding(0, dp(18), 0, dp(6)) })
+        listOf("Kabel tidak terkelupas, terjepit, atau tertarik.", "Konektor luar kering, rapat, dan tidak berubah warna.", "Tuas throttle kembali ke posisi awal tanpa tersangkut.", "Tuas rem kembali normal dan tidak tertahan.", "Catat kode error persis seperti yang tampil.").forEach { item ->
+            content.addView(label("□  " + item, 14f, dark).apply {
+                setPadding(0, dp(9), 0, dp(9))
+                setOnClickListener { text = if (text.startsWith("□")) text.replaceFirst(Regex("□"), "☑") else text.replaceFirst(Regex("☑"), "□") }
+            })
+        }
+        content.addView(label("Peringatan keselamatan", 16f, 0xFF9A5B00.toInt(), true).apply { setPadding(0, dp(16), 0, dp(6)) })
+        content.addView(label("Matikan kendaraan sebelum memeriksa konektor. Jangan menjumper sakelar rem, menghubung-singkat kabel fase atau Hall, maupun menguji output controller tanpa prosedur pabrikan, alat yang sesuai, dan kompetensi teknisi.", 13f, muted))
+        page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(page)
+    }
+
+    private fun controllerResult(index: Int, vehicle: String): String {
+        val steps = when (index) {
+            0 -> listOf("Pastikan display menyala dan tidak menampilkan kode error.", "Periksa tuas throttle secara visual; pastikan tidak macet dan kembali ke posisi awal.", "Periksa konektor throttle dan kabel luarnya saat kendaraan dimatikan.", "Jika tetap tidak merespons, teknisi perlu menguji sinyal throttle sesuai spesifikasi pabrikan.")
+            1 -> listOf("Catat kapan gejala muncul dan apakah berkaitan dengan posisi tuas gas.", "Periksa kabel luar dan konektor dari kelonggaran atau kerusakan.", "Periksa apakah tuas throttle bergerak halus dan kembali normal.", "Pemeriksaan sensor Hall, suplai, dan controller memerlukan alat ukur serta diagram model kendaraan.")
+            2 -> listOf("Hentikan penggunaan bila muncul suara, getaran, atau panas tidak wajar.", "Periksa konektor motor dan kabel luar saat daya dimatikan.", "Catat apakah gejala muncul sejak awal atau setelah kendaraan panas.", "Sensor Hall, kabel fase, dan controller perlu diuji teknisi dengan prosedur pabrikan; jangan menukar atau men-short kabel.")
+            3 -> listOf("Pastikan tuas rem kembali bebas dan tidak tertahan secara mekanis.", "Periksa kondisi kabel dan konektor sensor rem dari luar.", "Periksa indikator rem atau kode error pada display.", "Jangan menjumper sensor rem untuk mengakali pemutus motor; minta teknisi menguji sakelar sesuai diagram.")
+            4 -> listOf("Catat kode error lengkap, termasuk angka dan huruf.", "Foto atau tulis kode sebelum mematikan kendaraan.", "Periksa konektor display yang terlihat saat daya dimatikan.", "Cocokkan kode dengan buku servis untuk merek dan model yang tepat.")
+            else -> listOf("Matikan kendaraan dan jangan lanjutkan perjalanan.", "Jangan sentuh konektor yang sangat panas atau meleleh.", "Jauhkan kendaraan dari bahan mudah terbakar bila ada bau terbakar atau asap.", "Minta teknisi memeriksa sambungan, ukuran kabel, arus, dan rating komponen.")
+        }
+        return buildString {
+            append("Kendaraan: ").append(vehicle).append("\nLangkah pemeriksaan awal:")
+            steps.forEachIndexed { i, step -> append("\n").append(i + 1).append(". ").append(step) }
+            append("\n\nJika ada asap, bau terbakar, kabel meleleh, atau panas berlebih, hentikan penggunaan.")
+        }
     }
 
     private fun topBar(title: String): LinearLayout {
@@ -238,6 +287,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener {
                 if (title == "Diagnosis Kerusakan") showDiagnosis()
                 else if (title == "Pemeriksaan Baterai") showBatteryCheck()
+                else if (title == "Controller & Kelistrikan") showControllerCheck()
                 else showModuleInfo(title, description)
             }
         }
