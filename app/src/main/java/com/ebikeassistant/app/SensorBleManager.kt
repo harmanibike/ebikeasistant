@@ -170,7 +170,7 @@ class SensorBleManager(
             }
             descriptor.value = if (supportsNotify) BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
                 else BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
-            if (gatt.writeDescriptor(descriptor) != BluetoothGatt.GATT_SUCCESS) {
+            if (!gatt.writeDescriptor(descriptor)) {
                 listener.onError("Gagal mengaktifkan kanal data sensor.")
             }
         }
